@@ -253,7 +253,7 @@ prueba firma los JWT (mismos claims) y publica su JWKS, y los servicios lo valid
 los servicios y guion de la demo en `../demo-local/LEEME.md`.
 
 **Nube local** (`docker-compose.nube-local.yml`): Keycloak como IDaaS (tenant `pedidos360` con usuarios, roles Admin y
-Cliente y login OpenID Connect con PKCE, en lugar de Entra External ID) y Kong como API Manager (5 rutas `/api/**`, plugin
+Cliente y login OpenID Connect con PKCE, en lugar de Entra External ID) y Kong como API Manager (6 rutas `/api/**`, plugin
 `jwt` con la clave RS256 del tenant y `cors`, en lugar de AWS API Gateway). `bash nube-local/kong/configurar-kong.sh` carga
 la configuración en Kong, `IDAAS=keycloak bash ../demo-local/servicios.sh` hace que los servicios validen los tokens de
 Keycloak y `npm run local-completo` usa el frontend con los dos (sección 8 de `../demo-local/LEEME.md`).

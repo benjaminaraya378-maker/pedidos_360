@@ -3,8 +3,8 @@
 #   MySQL 8.4 en 127.0.0.1:3307 · RabbitMQ (clúster EP4) en 5672/5673 · Kafka en 9092-9094 · IDaaS local en 8099
 # Requisitos: haber corrido `node demo-local/idaas-local.mjs` (crea idaas.env) y compilado cada servicio con
 #   mvn -DskipTests package
-# Uso: bash demo-local/servicios.sh [ms-productos ms-pedidos ms-analitica ms-kafka-admin bff-pedidos360]
-#      (sin argumentos: los cinco). Logs en demo-local/<servicio>.log
+# Uso: bash demo-local/servicios.sh [ms-productos ms-pedidos ms-analitica ms-kafka-admin ms-rabbitmq-admin bff-pedidos360]
+#      (sin argumentos: los seis). Logs en demo-local/<servicio>.log
 #      IDAAS=keycloak bash demo-local/servicios.sh  → valida los JWT del tenant de Keycloak (docker-compose.nube-local.yml)
 set -u
 S="$(cd "$(dirname "$0")" && pwd)"
@@ -16,6 +16,7 @@ set -a; . "$ENV_IDAAS"; set +a
 echo "Emisor de los JWT: $JWT_ISSUER"
 export DB_USER="${DB_USER:-root}" DB_PASSWORD="${DB_PASSWORD:-pedidos360}"
 export RABBITMQ_ADDRESSES=localhost:5672,localhost:5673
+export RABBITMQ_MANAGEMENT_URL=http://localhost:15672
 export KAFKA_BOOTSTRAP_SERVERS=localhost:9092,localhost:9093,localhost:9094
 export COMPROBANTES_DIR="$S/comprobantes"
 export PRODUCTOS_URL=http://localhost:8081 PEDIDOS_URL=http://localhost:8082
@@ -45,7 +46,7 @@ iniciar() { # servicio puerto heap [DB_URL]
 }
 
 servicios=("$@")
-[ ${#servicios[@]} -eq 0 ] && servicios=(ms-productos ms-pedidos ms-analitica ms-kafka-admin bff-pedidos360)
+[ ${#servicios[@]} -eq 0 ] && servicios=(ms-productos ms-pedidos ms-analitica ms-kafka-admin ms-rabbitmq-admin bff-pedidos360)
 for ms in "${servicios[@]}"; do
   case "$ms" in
     ms-productos) iniciar ms-productos 8081 200m \
@@ -54,6 +55,7 @@ for ms in "${servicios[@]}"; do
       "$MYSQL/pedidos360_pedidos?createDatabaseIfNotExist=true&serverTimezone=UTC" ;;
     ms-analitica) iniciar ms-analitica 8085 128m ;;
     ms-kafka-admin) iniciar ms-kafka-admin 8084 128m ;;
+    ms-rabbitmq-admin) iniciar ms-rabbitmq-admin 8083 128m ;;
     bff-pedidos360) iniciar bff-pedidos360 8080 128m ;;
     *) echo "Servicio desconocido: $ms" ;;
   esac
