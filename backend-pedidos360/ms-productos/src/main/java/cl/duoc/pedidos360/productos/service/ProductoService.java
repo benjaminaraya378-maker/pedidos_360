@@ -8,6 +8,7 @@ import cl.duoc.pedidos360.productos.dto.ProductoRequest;
 import cl.duoc.pedidos360.productos.dto.ProductoResponse;
 import cl.duoc.pedidos360.productos.model.Producto;
 import cl.duoc.pedidos360.productos.repository.ProductoRepository;
+import java.time.Instant;
 import java.util.List;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -49,6 +50,16 @@ public class ProductoService {
     eventos.publishEvent(new MovimientosInventarioEvent(
         List.of(InventarioEventos.alta(guardado, inventario.umbralStockBajo()))));
     return ProductoResponse.de(guardado);
+  }
+
+  /**
+   * Baja lógica: el producto queda inactivo, deja de listarse en el catálogo y ya no se puede pedir (PedidoService lo
+   * rechaza con 409). La fila se conserva porque los pedidos anteriores la referencian.
+   */
+  public void eliminar(Long id) {
+    Producto p = buscar(id);
+    p.setActivo(Boolean.FALSE);
+    p.setActualizadoEn(Instant.now());
   }
 
   private Producto buscar(Long id) {

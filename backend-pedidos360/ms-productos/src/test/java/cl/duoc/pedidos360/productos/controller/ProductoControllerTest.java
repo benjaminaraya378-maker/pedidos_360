@@ -2,8 +2,11 @@ package cl.duoc.pedidos360.productos.controller;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -11,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import cl.duoc.pedidos360.common.GlobalExceptionHandler;
+import cl.duoc.pedidos360.common.ResourceNotFoundException;
 import cl.duoc.pedidos360.inventario.service.InventarioService;
 import cl.duoc.pedidos360.kafka.PublicacionKafkaException;
 import cl.duoc.pedidos360.productos.service.ProductoService;
@@ -19,7 +23,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-/** Si Kafka no confirma el evento de inventario, las rutas que escriben responden 503 con el JSON de error común. */
+/**
+ * Si Kafka no confirma el evento de inventario, las rutas que escriben responden 503 con el JSON de error común.
+ * La baja lógica responde 204, o 404 si el producto no existe.
+ */
 class ProductoControllerTest {
 
   private final ProductoService productoService = mock(ProductoService.class);
@@ -55,6 +62,23 @@ class ProductoControllerTest {
         .andExpect(jsonPath("$.status").value(503))
         .andExpect(jsonPath("$.path").value("/api/productos"))
         .andExpect(jsonPath("$.message").value(containsString("PRODUCTO_CREADO")));
+  }
+
+  @Test
+  void eliminarProductoResponde204() throws Exception {
+    mvc.perform(delete("/api/productos/3"))
+        .andExpect(status().isNoContent());
+    verify(productoService).eliminar(3L);
+  }
+
+  @Test
+  void eliminarProductoInexistenteResponde404() throws Exception {
+    doThrow(new ResourceNotFoundException("Producto 99 no existe")).when(productoService).eliminar(99L);
+
+    mvc.perform(delete("/api/productos/99"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.status").value(404))
+        .andExpect(jsonPath("$.message").value("Producto 99 no existe"));
   }
 
   private static PublicacionKafkaException kafkaNoConfirmo(String tipo, Long productoId) {

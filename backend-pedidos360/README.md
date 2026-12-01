@@ -13,7 +13,8 @@ con Spring Security OAuth2 Resource Server y autoriza por **rol** (claim `roles`
 | `ms-kafka-admin` | 8084 | `/api/kafka/cluster` · `/api/kafka/topics` · `/api/kafka/consumer-groups` (ver más abajo) | rol Admin | — (administra Kafka) |
 | `ms-analitica` | 8085 | `GET /api/analitica/resumen` · `GET /api/analitica/stock` | rol Admin | — (métricas en memoria, reconstruidas desde Kafka) |
 
-`ms-productos` suma `PATCH /api/productos/{id}/stock` (rol Admin, reponer stock).
+`ms-productos` suma `PATCH /api/productos/{id}/stock` (rol Admin, reponer stock) y `DELETE /api/productos/{id}` (rol Admin,
+baja lógica: el producto queda inactivo, sale del catálogo y no se puede pedir; 204 · 404).
 
 Códigos de respuesta: `401` sin token o token inválido (firma, exp, iss, aud) · `403` sin el rol/scope o pedido de
 otro usuario · `404` no existe · `400` validación · `409` producto no disponible.
@@ -237,7 +238,7 @@ stock de cada producto). Procesar es idempotente (por `eventoId` y reemplazando 
 
 ### Pruebas
 
-`mvn test` en cada servicio (87 pruebas en total): `ms-pedidos` (`EstadoPedidoServiceTest`, `PedidoKafkaProducerTest`,
+`mvn test` en cada servicio (89 pruebas en total): `ms-pedidos` (`EstadoPedidoServiceTest`, `PedidoKafkaProducerTest`,
 `OutboxKafkaTest`: el evento queda en la tabla si Kafka no confirma y el relé lo publica después), `ms-productos`
 (`InventarioServiceTest`, `InventarioKafkaProducerTest`, `PublicacionAntesDelCommitTest`: rollback cuando Kafka no confirma,
 `ProductoControllerTest`: 503), `ms-kafka-admin` (`ConfiguracionesTopicoTest`, `DltServiceTest` y `ReglasDltTest`: reproceso
