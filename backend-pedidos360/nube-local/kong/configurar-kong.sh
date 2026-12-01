@@ -45,6 +45,9 @@ services:
   - name: ms-pedidos
     url: http://host.docker.internal:8082
     routes: [{ name: pedidos, paths: [/api/pedidos], strip_path: false }]
+  - name: ms-rabbitmq-admin
+    url: http://host.docker.internal:8083
+    routes: [{ name: rabbit, paths: [/api/rabbit], strip_path: false }]
   - name: ms-kafka-admin
     url: http://host.docker.internal:8084
     routes: [{ name: kafka, paths: [/api/kafka], strip_path: false }]
@@ -77,5 +80,5 @@ $PEM
 EOF
 
 curl -sf -X POST "$KONG_ADMIN/config" -F "config=@$SALIDA" > /dev/null
-echo "Kong configurado: 5 rutas /api/**, JWT del tenant $REALM (RS256) y CORS para http://localhost:4200"
+echo "Kong configurado: 6 rutas /api/**, JWT del tenant $REALM (RS256) y CORS para http://localhost:4200"
 echo "Consola: http://localhost:8002 · Gateway: http://localhost:8000"

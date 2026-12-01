@@ -10,6 +10,7 @@ import java.net.URI;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Rutas de ms-productos. Todas exigen JWT válido (SecurityConfig); además:
  * <ul>
  *   <li>Lectura: cualquier usuario autenticado (scope Pedidos360.Read).</li>
- *   <li>Crear producto y reponer stock: rol Admin.</li>
+ *   <li>Crear producto, reponer stock y dar de baja: rol Admin.</li>
  * </ul>
  * Crear y reponer publican un evento en el tópico de inventario de Kafka (PRODUCTO_CREADO, STOCK_REPUESTO) antes del
  * commit. Si Kafka no lo confirma, no se guarda nada y se responde 503 (GlobalExceptionHandler).
@@ -63,6 +64,14 @@ public class ProductoController {
   @PreAuthorize("hasRole('ADMIN')")
   public ProductoResponse reponerStock(@PathVariable Long id, @Valid @RequestBody ReposicionRequest req) {
     return inventarioService.reponer(id, req.cantidad());
+  }
+
+  /** Baja lógica (204 · 404): el producto deja de aparecer en el catálogo y no se puede pedir. */
+  @DeleteMapping("/{id}")
+  @PreAuthorize("hasRole('ADMIN')")
+  public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+    service.eliminar(id);
+    return ResponseEntity.noContent().build();
   }
 
 }

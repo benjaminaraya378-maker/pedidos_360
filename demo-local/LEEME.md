@@ -36,10 +36,10 @@ esos archivos se sube a git (`.gitignore`). Los tokens duran 12 horas.
 ## 3. Microservicios
 
 ```bash
-for ms in ms-productos ms-pedidos ms-analitica ms-kafka-admin bff-pedidos360; do
+for ms in ms-productos ms-pedidos ms-analitica ms-kafka-admin ms-rabbitmq-admin bff-pedidos360; do
   (cd backend-pedidos360/$ms && mvn -q -DskipTests package)
 done
-bash demo-local/servicios.sh          # 8081 productos · 8082 pedidos · 8085 analítica · 8084 kafka-admin · 8080 BFF
+bash demo-local/servicios.sh          # 8081 productos · 8082 pedidos · 8085 analítica · 8084 kafka-admin · 8083 rabbitmq-admin · 8080 BFF
 ```
 
 Cada servicio deja su log en `demo-local/<servicio>.log`. `bash demo-local/servicios.sh ms-analitica` reinicia solo uno.
@@ -118,7 +118,7 @@ Reemplaza en el PC los dos servicios de nube que en EP1-EP4 no eran Docker: **Ke
 ```bash
 cd backend-pedidos360
 docker compose -f docker-compose.nube-local.yml up -d   # Keycloak :8180 · Kong :8000 (proxy), :8001 (admin), :8002 (Kong Manager)
-bash nube-local/kong/configurar-kong.sh                  # 5 rutas, plugin jwt con la clave RS256 del tenant y cors
+bash nube-local/kong/configurar-kong.sh                  # 6 rutas, plugin jwt con la clave RS256 del tenant y cors
 cd ..
 IDAAS=keycloak bash demo-local/servicios.sh              # los microservicios validan los JWT de Keycloak (keycloak.env)
 cd frontend-pedidos360 && npm run local-completo         # http://localhost:4200, etiqueta «Local: Keycloak + Kong»

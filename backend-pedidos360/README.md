@@ -13,7 +13,8 @@ con Spring Security OAuth2 Resource Server y autoriza por **rol** (claim `roles`
 | `ms-kafka-admin` | 8084 | `/api/kafka/cluster` · `/api/kafka/topics` · `/api/kafka/consumer-groups` (ver más abajo) | rol Admin | — (administra Kafka) |
 | `ms-analitica` | 8085 | `GET /api/analitica/resumen` · `GET /api/analitica/stock` | rol Admin | — (métricas en memoria, reconstruidas desde Kafka) |
 
-`ms-productos` suma `PATCH /api/productos/{id}/stock` (rol Admin, reponer stock).
+`ms-productos` suma `PATCH /api/productos/{id}/stock` (rol Admin, reponer stock) y `DELETE /api/productos/{id}` (rol Admin,
+baja lógica: el producto queda inactivo, sale del catálogo y no se puede pedir; 204 · 404).
 
 Códigos de respuesta: `401` sin token o token inválido (firma, exp, iss, aud) · `403` sin el rol/scope o pedido de
 otro usuario · `404` no existe · `400` validación · `409` producto no disponible.
@@ -237,7 +238,7 @@ stock de cada producto). Procesar es idempotente (por `eventoId` y reemplazando 
 
 ### Pruebas
 
-`mvn test` en cada servicio (87 pruebas en total): `ms-pedidos` (`EstadoPedidoServiceTest`, `PedidoKafkaProducerTest`,
+`mvn test` en cada servicio (89 pruebas en total): `ms-pedidos` (`EstadoPedidoServiceTest`, `PedidoKafkaProducerTest`,
 `OutboxKafkaTest`: el evento queda en la tabla si Kafka no confirma y el relé lo publica después), `ms-productos`
 (`InventarioServiceTest`, `InventarioKafkaProducerTest`, `PublicacionAntesDelCommitTest`: rollback cuando Kafka no confirma,
 `ProductoControllerTest`: 503), `ms-kafka-admin` (`ConfiguracionesTopicoTest`, `DltServiceTest` y `ReglasDltTest`: reproceso
@@ -253,7 +254,7 @@ prueba firma los JWT (mismos claims) y publica su JWKS, y los servicios lo valid
 los servicios y guion de la demo en `../demo-local/LEEME.md`.
 
 **Nube local** (`docker-compose.nube-local.yml`): Keycloak como IDaaS (tenant `pedidos360` con usuarios, roles Admin y
-Cliente y login OpenID Connect con PKCE, en lugar de Entra External ID) y Kong como API Manager (5 rutas `/api/**`, plugin
+Cliente y login OpenID Connect con PKCE, en lugar de Entra External ID) y Kong como API Manager (6 rutas `/api/**`, plugin
 `jwt` con la clave RS256 del tenant y `cors`, en lugar de AWS API Gateway). `bash nube-local/kong/configurar-kong.sh` carga
 la configuración en Kong, `IDAAS=keycloak bash ../demo-local/servicios.sh` hace que los servicios validen los tokens de
 Keycloak y `npm run local-completo` usa el frontend con los dos (sección 8 de `../demo-local/LEEME.md`).
